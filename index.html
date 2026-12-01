@@ -340,14 +340,17 @@
     </div>
 
     <!-- ФОРМА С ЗАДАНИЯМИ -->
-    <form id="my-form" action="https://formspree.io/f/mzerwdbk" method="POST">
+    <form id="my-form" action="https://api.web3forms.com/submit" method="POST">
+      <!-- Web3Forms access key -->
+      <input type="hidden" name="access_key" value="7fa37af7-7fbd-4441-b760-f4f1ad0c1f2b" />
+
       <label class="field-label" for="student-name">Имя и фамилия ученика *</label>
       <input id="student-name" name="name" type="text" required placeholder="Например, Иванов Петя" autocomplete="name" />
       
       <input type="hidden" name="_subject" value="My Home — 27.11 — Результаты" />
       <input type="hidden" name="score" id="score-field" value="0" />
       <input type="hidden" name="details" id="details-field" value="" />
-      <input type="hidden" name="total" value="30" />
+      <input type="hidden" name="total" value="31" />
       <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" />
 
       <!-- ЗАДАНИЕ 1 -->
@@ -380,7 +383,7 @@
         </div>
       </section>
 
-      <!-- ЗАДАНИЕ 4 (ОБНОВЛЕНО) -->
+      <!-- ЗАДАНИЕ 4 -->
       <section class="card" id="task4">
         <h2>4. Напиши соответствующее местоимение</h2>
         <span class="instruction">Выбери правильное местоимение для каждого слова (he - он, she - она, they - они).</span>
@@ -406,7 +409,7 @@
     <div id="results-screen">
       <h2>Отличная работа!</h2>
       <p style="font-size: 18px; color: var(--muted);">Твой результат:</p>
-      <div class="score-display"><span id="final-score">0</span> / 30</div>
+      <div class="score-display"><span id="final-score">0</span> / 31</div>
       <p class="support-phrase" id="support-phrase"></p>
       <button type="button" class="btn-restart" onclick="location.reload()">Пройти еще раз</button>
     </div>
@@ -507,7 +510,7 @@
       colorsInputs.appendChild(item);
     });
 
-    // --- ЗАДАНИЕ 4: Местоимения (ОБНОВЛЕНО: he / she / they) ---
+    // --- ЗАДАНИЕ 4: Местоимения ---
     const pronounsData = [
       { name: 'mummy', answer: 'she' },
       { name: 'daddy', answer: 'he' },
@@ -546,7 +549,7 @@
       pronounList.appendChild(item);
     });
 
-    // --- ЗАДАНИЕ 5: Филворд (Word Search) ---
+    // --- ЗАДАНИЕ 5: Филворд ---
     const wsWords = ['HOUSE', 'BED', 'GARDEN', 'TABLE', 'KITCHEN', 'MUMMY'];
     
     const gridData = [
@@ -700,12 +703,30 @@
       score += wsScore;
       details.push(`5 (Слова): ${wsScore} из 6`);
 
-      // 3. Подготовка данных
+      // 3. Подготовка данных для Web3Forms
+      // Web3Forms ожидает поля: access_key, subject, а также любые дополнительные поля.
+      // Поле "email" обязательно для Web3Forms — но у нас его нет. 
+      // Web3Forms требует email или другого идентификатора? Нет, email обязателен только если вы хотите получать ответ.
+      // Однако в документации Web3Forms поле email не является обязательным для отправки, 
+      // но для корректного отображения в личном кабинете лучше передать его.
+      // Мы можем использовать фиктивный email или пропустить. 
+      // Чтобы форма работала, добавим поле email с адресом по умолчанию (необязательно).
+      // Но лучше не добавлять лишних полей. Web3Forms принимает любые поля.
+      
       const formData = new FormData(form);
+      // Устанавливаем значения скрытых полей
       formData.set('score', score);
       formData.set('details', details.join(' | '));
-      formData.set('total', 31); // Общее количество баллов (5+6+3+11+6)
-
+      formData.set('total', 31);
+      // Поле "name" уже есть в форме (имя ученика). 
+      // Поле "class" уже есть (select).
+      // Поле "_subject" уже есть.
+      // Поле "access_key" уже есть.
+      
+      // Для Web3Forms можно добавить поле "email", если нужно, но не обязательно.
+      // Если хотим, чтобы в личном кабинете отображалось имя отправителя, можно добавить:
+      // formData.set('from_name', nameInput.value.trim());
+      
       // 4. Отправка
       submitBtn.disabled = true;
       submitBtn.textContent = 'Отправка...';
@@ -717,8 +738,10 @@
           headers: { 'Accept': 'application/json' }
         });
 
-        if (!response.ok) {
-          throw new Error(`Ошибка сервера: ${response.status}`);
+        const result = await response.json();
+        
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || `Ошибка сервера: ${response.status}`);
         }
       } catch (err) {
         console.error('Ошибка отправки:', err);
